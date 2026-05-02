@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מחשבון כלכלי – דירת צור יצחק</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f8f7f4; --surface: #ffffff; --border: rgba(0,0,0,0.1);
+    --text: #1a1a1a; --text2: #5a5a5a; --text3: #999;
+    --green: #1D9E75; --blue: #2563eb; --red: #D85A30; --amber: #b45309;
+    --radius: 12px;
+  }
+  body { font-family: -apple-system,'Segoe UI',Arial,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:32px 16px; font-size:14px; line-height:1.6; }
+  .container { max-width:920px; margin:0 auto; }
+  h1 { font-size:22px; font-weight:600; margin-bottom:4px; }
+  .subtitle { color:var(--text2); font-size:13px; margin-bottom:28px; }
+  .cards { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:24px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; }
+  .card-label { font-size:11px; color:var(--text2); margin-bottom:6px; line-height:1.4; }
+  .card-value { font-size:20px; font-weight:600; }
+  .card-sub { font-size:11px; color:var(--text3); margin-top:3px; }
+  .section { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px 24px; margin-bottom:20px; }
+  .section-title { font-size:12px; font-weight:600; color:var(--text2); margin-bottom:16px; letter-spacing:.05em; text-transform:uppercase; }
+  .params-grid { display:grid; grid-template-columns:1fr 1fr; gap:0 40px; }
+  .param { margin-bottom:16px; }
+  .param-header { display:flex; justify-content:space-between; margin-bottom:5px; }
+  .param-label { font-size:12px; color:var(--text2); }
+  .param-value { font-size:12px; font-weight:600; }
+  .param-note { font-size:11px; color:var(--text3); margin-top:3px; }
+  .param-highlight { background:#fef3c7; border:1px solid #fcd34d; border-radius:8px; padding:10px 14px; margin-bottom:16px; }
+  .param-highlight .param-label { color:#92400e; font-weight:600; }
+  .param-highlight .param-value { color:#92400e; }
+  .param-highlight .param-note { color:#b45309; }
+  input[type=range] { width:100%; height:4px; accent-color:var(--blue); cursor:pointer; appearance:none; background:#ddd; border-radius:2px; outline:none; }
+  input[type=range]::-webkit-slider-thumb { appearance:none; width:16px; height:16px; border-radius:50%; background:var(--blue); cursor:pointer; }
+  .options-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px; }
+  .option-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; }
+  .option-header { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+  .dot { width:10px; height:10px; border-radius:2px; flex-shrink:0; }
+  .option-title { font-size:14px; font-weight:600; }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-top:1px solid var(--border); font-size:12px; }
+  .row-label { color:var(--text2); }
+  .row-value { font-weight:500; }
+  .chart-wrap { margin-bottom:20px; }
+  .chart-title { font-size:12px; font-weight:600; margin-bottom:4px; }
+  .chart-note { font-size:11px; color:var(--text3); margin-bottom:10px; }
+  .legend { display:flex; gap:20px; margin-bottom:12px; flex-wrap:wrap; }
+  .legend-item { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text2); }
+  .legend-dot { width:10px; height:10px; border-radius:2px; flex-shrink:0; }
+  .price-table { margin-top:16px; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+  .price-table-title { font-size:11px; font-weight:600; color:var(--text2); padding:8px 12px; background:#f5f4f0; border-bottom:1px solid var(--border); }
+  .price-table-scroll { overflow-x:auto; }
+  .price-table table { width:100%; border-collapse:collapse; font-size:11px; }
+  .price-table th { padding:6px 10px; background:#f9f8f5; color:var(--text2); font-weight:600; border-bottom:1px solid var(--border); white-space:nowrap; }
+  .price-table td { padding:6px 10px; border-bottom:1px solid var(--border); white-space:nowrap; text-align:center; }
+  .price-table tr:last-child td { border-bottom:none; }
+  .tag-exempt { background:#d1fae5; color:#065f46; border-radius:4px; padding:2px 6px; font-size:10px; font-weight:600; }
+  .tag-taxable { background:#fee2e2; color:#991b1b; border-radius:4px; padding:2px 6px; font-size:10px; font-weight:600; }
+  .insight { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; }
+  .insight-title { font-size:13px; font-weight:600; margin-bottom:10px; }
+  .insight-text { font-size:12px; color:var(--text2); line-height:1.9; }
+  .insight-text p { margin-bottom:6px; }
+  .highlight-green { color:var(--green); }
+  .highlight-red { color:var(--red); }
+  .highlight-blue { color:var(--blue); }
+  .highlight-amber { color:var(--amber); }
+  @media(max-width:600px) {
+    .cards { grid-template-columns:repeat(2,1fr); }
+    .params-grid { grid-template-columns:1fr; }
+    .options-grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>מחשבון כלכלי – דירת צור יצחק</h1>
+  <p class="subtitle">השוואת מכירה לפני 10/9/2026 מול מסירה במתנה להורים</p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-label">הכנסה נטו – חלופה 1</div>
+      <div class="card-value highlight-green" id="c-opt1">—</div>
+      <div class="card-sub">מכירה + פטור מס שבח</div>
+    </div>
+    <div class="card">
+      <div class="card-label">מס מתנה – חלופה 2</div>
+      <div class="card-value highlight-red" id="c-gifttax">—</div>
+      <div class="card-sub">הורים משלמים (⅓ × 8%)</div>
+    </div>
+    <div class="card">
+      <div class="card-label">שכירות שנתית נטו</div>
+      <div class="card-value" id="c-rent">—</div>
+      <div class="card-sub" id="c-rent-sub">לאחר מס</div>
+    </div>
+    <div class="card">
+      <div class="card-label">שנת איזון</div>
+      <div class="card-value" id="c-breakeven">—</div>
+      <div class="card-sub" id="c-breakeven-sub">—</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">פרמטרים</div>
+    <div class="params-grid">
+      <div class="param">
+        <div class="param-header"><span class="param-label">מחיר מכירה / שווי שוק נוכחי</span><span class="param-value" id="v-sale">—</span></div>
+        <input type="range" id="s-sale" min="1800000" max="3200000" step="50000" value="2250000">
+      </div>
+      <div class="param">
+        <div class="param-header"><span class="param-label">תשואה חלופית על כסף המכירה</span><span class="param-value" id="v-return">—</span></div>
+        <input type="range" id="s-return" min="0" max="12" step="0.5" value="4">
+        <div class="param-note">תשואה שנתית על השקעת כסף המכירה</div>
+      </div>
+      <div class="param">
+        <div class="param-header"><span class="param-label">שכ"ד חודשי</span><span class="param-value" id="v-rent">—</span></div>
+        <input type="range" id="s-rent" min="3000" max="10000" step="250" value="6000">
+      </div>
+      <div class="param">
+        <div class="param-header"><span class="param-label">עליית ערך שנתית צ.י.</span><span class="param-value" id="v-appr">—</span></div>
+        <input type="range" id="s-appr" min="0" max="12" step="0.5" value="3">
+        <div class="param-note">נסו 5%–7% עם פתיחת תחנת הרכבת</div>
+      </div>
+      <div class="param">
+        <div class="param-header"><span class="param-label">דמי תיווך</span><span class="param-value" id="v-broker">—</span></div>
+        <input type="range" id="s-broker" min="0" max="3" step="0.25" value="2">
+      </div>
+      <div class="param">
+        <div class="param-header"><span class="param-label">מס הכנסה על שכ"ד</span><span class="param-value" id="v-renttax">—</span></div>
+        <input type="range" id="s-renttax" min="0" max="30" step="1" value="10">
+      </div>
+      <div class="param">
+        <div class="param-header"><span class="param-label">אופק ניתוח</span><span class="param-value" id="v-horizon">—</span></div>
+        <input type="range" id="s-horizon" min="3" max="20" step="1" value="10">
+      </div>
+      <div class="param param-highlight">
+        <div class="param-header"><span class="param-label">שווי קביעת מתנה (בסיס מס שבח)</span><span class="param-value" id="v-giftval">—</span></div>
+        <input type="range" id="s-giftval" min="1800000" max="3500000" step="50000" value="2250000" style="accent-color:#b45309">
+        <div class="param-note">המחיר שנקבע בשומת המתנה — מס שבח יחול רק מעל סכום זה</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="options-grid">
+    <div class="option-card">
+      <div class="option-header">
+        <div class="dot" style="background:#1D9E75"></div>
+        <span class="option-title">חלופה 1 – מכירה לפני 10/9/2026</span>
+      </div>
+      <div class="row"><span class="row-label">מחיר מכירה</span><span class="row-value" id="r1-sale">—</span></div>
+      <div class="row"><span class="row-label" id="r1-costs-label">עלויות מכירה</span><span class="row-value" id="r1-costs">—</span></div>
+      <div class="row"><span class="row-label">מס שבח</span><span class="row-value">פטור מלא</span></div>
+      <div class="row"><span class="row-label">מס רכישה כ"ס</span><span class="row-value highlight-green">שיעור דירה ראשונה</span></div>
+      <div class="row"><span class="row-label" style="font-weight:600">סה"כ נטו מיידי</span><span class="row-value highlight-green" style="font-size:14px" id="r1-total">—</span></div>
+    </div>
+    <div class="option-card">
+      <div class="option-header">
+        <div class="dot" style="background:#2563eb"></div>
+        <span class="option-title">חלופה 2 – מתנה להורים</span>
+      </div>
+      <div class="row"><span class="row-label">שווי שוק נוכחי</span><span class="row-value" id="r2-gift">—</span></div>
+      <div class="row"><span class="row-label">שווי קביעת מתנה (שומה)</span><span class="row-value highlight-amber" id="r2-giftval">—</span></div>
+      <div class="row"><span class="row-label">מס רכישה מופחת (הורים)</span><span class="row-value highlight-red" id="r2-gifttax">—</span></div>
+      <div class="row"><span class="row-label">מס רכישה כ"ס</span><span class="row-value highlight-green">שיעור דירה ראשונה (כמו חלופה 1)</span></div>
+      <div class="row"><span class="row-label">שכ"ד שנתי נטו</span><span class="row-value highlight-green" id="r2-rent">—</span></div>
+      <div class="row"><span class="row-label">מס שבח עתידי</span><span class="row-value">25% מרווח מעל שומה</span></div>
+      <div class="row"><span class="row-label" style="font-weight:600">פער פתיחה מול חלופה 1</span><span class="row-value highlight-red" style="font-size:14px" id="r2-gap">—</span></div>
+    </div>
+  </div>
+
+  <div class="section chart-wrap">
+    <div class="chart-title">השוואת שווי משפחתי כולל לאורך זמן</div>
+    <div class="chart-note">חלופה 2: מניחה מכירה בשנה הנבחנת. מחיר הדירה המוצג מעל הקו הכתום — מס שבח חל רק כשהמחיר עובר את שווי השומה (קו מקווקו)</div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#1D9E75"></div><span>חלופה 1 – כסף מושקע</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#2563eb"></div><span>חלופה 2 – שכ"ד + מכירה עתידית</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#d97706;border-radius:0"></div><span>מחיר דירה מוערך (ציר ימני)</span></div>
+    </div>
+    <div style="position:relative;height:300px">
+      <canvas id="myChart" role="img" aria-label="גרף השוואת ערך מצטבר בין שתי חלופות לאורך שנים"></canvas>
+    </div>
+
+    <div class="price-table">
+      <div class="price-table-title">טבלת מחיר דירה מוערך ומס שבח לפי שנה (חלופה 2)</div>
+      <div class="price-table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>שנה</th>
+              <th>מחיר מוערך</th>
+              <th>שווי שומה</th>
+              <th>רווח חייב</th>
+              <th>מס שבח (25%)</th>
+              <th>נטו למכירה</th>
+              <th>סטטוס</th>
+            </tr>
+          </thead>
+          <tbody id="price-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <div class="insight-title">ניתוח ומסקנה</div>
+    <div class="insight-text" id="insight">—</div>
+  </div>
+</div>
+
+<script>
+Chart.register(ChartDataLabels);
+const KB = 3900000;
+const ILS = n => '₪' + Math.round(n).toLocaleString('he-IL');
+const ILSM = n => '₪' + (n/1000000).toFixed(2) + 'M';
+
+function firstHomeTax(p) {
+  if (p <= 1978745) return 0;
+  if (p <= 2347040) return (p - 1978745) * 0.035;
+  return (2347040 - 1978745) * 0.035 + (p - 2347040) * 0.05;
+}
+
+const get = id => document.getElementById(id);
+let chart = null;
+
+function calc() {
+  const salePrice   = +get('s-sale').value;
+  const monthlyRent = +get('s-rent').value;
+  const brokerFee   = +get('s-broker').value;
+  const appr        = +get('s-appr').value;
+  const ret         = +get('s-return').value;
+  const rentTax     = +get('s-renttax').value;
+  const horizon     = +get('s-horizon').value;
+  const giftVal     = +get('s-giftval').value;
+
+  get('v-sale').textContent    = ILS(salePrice);
+  get('v-rent').textContent    = ILS(monthlyRent);
+  get('v-broker').textContent  = brokerFee + '%';
+  get('v-appr').textContent    = appr + '%';
+  get('v-return').textContent  = ret + '%';
+  get('v-renttax').textContent = rentTax + '%';
+  get('v-horizon').textContent = horizon + ' שנים';
+  get('v-giftval').textContent = ILS(giftVal);
+
+  const totalCosts    = salePrice * (brokerFee / 100 + 0.005);
+  const netSale       = salePrice - totalCosts;
+  const opt1Now       = netSale;
+  const giftTax       = giftVal * 0.08 / 3;
+  const annualRentNet = monthlyRent * 12 * (1 - rentTax / 100);
+  const gap           = opt1Now - (salePrice - giftTax);
+
+  // v2: capital gains based on giftVal (the fixed assessed value)
+  const projPrice = t => salePrice * Math.pow(1 + appr / 100, t);
+  const v1 = t => opt1Now * Math.pow(1 + ret / 100, t);
+  const v2 = t => {
+    const sp = projPrice(t);
+    const capGains = Math.max(0, sp - giftVal) * 0.25;
+    return -giftTax + annualRentNet * t + sp - capGains;
+  };
+
+  let breakEven = null;
+  for (let t = 1; t <= 30; t++) if (v2(t) >= v1(t)) { breakEven = t; break; }
+
+  // First year above giftVal
+  let taxStartYear = null;
+  for (let t = 1; t <= 30; t++) if (projPrice(t) > giftVal) { taxStartYear = t; break; }
+
+  // Summary cards
+  get('c-opt1').textContent       = ILS(opt1Now);
+  get('c-gifttax').textContent    = ILS(giftTax);
+  get('c-rent').textContent       = ILS(annualRentNet);
+  get('c-rent-sub').textContent   = 'לאחר ' + rentTax + '% מס';
+  if (breakEven) {
+    get('c-breakeven').textContent     = 'שנה ' + breakEven;
+    get('c-breakeven').className       = 'card-value ' + (breakEven <= 10 ? 'highlight-green' : 'highlight-red');
+    get('c-breakeven-sub').textContent = 'חלופה 2 עדיפה מכאן';
+  } else {
+    get('c-breakeven').textContent     = 'מעל 30 שנה';
+    get('c-breakeven').className       = 'card-value highlight-red';
+    get('c-breakeven-sub').textContent = 'חלופה 1 תמיד עדיפה';
+  }
+
+  // Option breakdowns
+  get('r1-sale').textContent        = ILS(salePrice);
+  get('r1-costs-label').textContent = 'עלויות מכירה (' + (brokerFee + 0.5) + '%)';
+  get('r1-costs').textContent       = '-' + ILS(totalCosts);
+  get('r1-total').textContent       = ILS(opt1Now);
+
+  get('r2-gift').textContent    = ILS(salePrice);
+  get('r2-giftval').textContent = ILS(giftVal);
+  get('r2-gifttax').textContent = '-' + ILS(giftTax);
+  get('r2-rent').textContent    = '+' + ILS(annualRentNet) + '/שנה';
+  const gapSign = gap >= 0 ? '-' : '+';
+  get('r2-gap').textContent     = gapSign + ILS(Math.abs(gap));
+
+  // Price table
+  const tbody = get('price-table-body');
+  tbody.innerHTML = '';
+  for (let t = 1; t <= horizon; t++) {
+    const sp       = projPrice(t);
+    const profit   = Math.max(0, sp - giftVal);
+    const tax      = profit * 0.25;
+    const netSaleT = sp - tax;
+    const exempt   = profit <= 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td><strong>' + t + '</strong></td>' +
+      '<td>' + ILS(sp) + '</td>' +
+      '<td>' + ILS(giftVal) + '</td>' +
+      '<td>' + (exempt ? '—' : ILS(profit)) + '</td>' +
+      '<td>' + (exempt ? '—' : '<span style="color:#991b1b">-' + ILS(tax) + '</span>') + '</td>' +
+      '<td><strong>' + ILS(netSaleT) + '</strong></td>' +
+      '<td>' + (exempt ? '<span class="tag-exempt">פטור</span>' : '<span class="tag-taxable">חייב</span>') + '</td>';
+    tbody.appendChild(tr);
+  }
+
+  // Chart
+  const labels = Array.from({length: horizon + 1}, (_, t) => 'שנה ' + t);
+  const d1     = Array.from({length: horizon + 1}, (_, t) => Math.round(v1(t)));
+  const d2     = Array.from({length: horizon + 1}, (_, t) => Math.round(v2(t)));
+  const dPrice = Array.from({length: horizon + 1}, (_, t) => Math.round(projPrice(t)));
+
+  if (chart) { chart.destroy(); }
+
+  chart = new Chart(get('myChart'), {
+    data: {
+      labels,
+      datasets: [
+        {
+          type: 'line', label: 'חלופה 1', data: d1,
+          borderColor: '#1D9E75', borderWidth: 2.5, pointRadius: 0, fill: false,
+          yAxisID: 'y',
+          datalabels: { display: false }
+        },
+        {
+          type: 'line', label: 'חלופה 2', data: d2,
+          borderColor: '#2563eb', borderWidth: 2.5, pointRadius: 0, borderDash: [6,3], fill: false,
+          yAxisID: 'y',
+          datalabels: { display: false }
+        },
+        {
+          type: 'line', label: 'מחיר דירה', data: dPrice,
+          borderColor: '#d97706', borderWidth: 1.5, pointRadius: 3, pointBackgroundColor: '#d97706',
+          borderDash: [2,2], fill: false,
+          yAxisID: 'y2',
+          datalabels: {
+            display: true,
+            align: 'top',
+            anchor: 'end',
+            color: '#92400e',
+            font: { size: 9, weight: '600' },
+            formatter: v => '₪' + (v/1000000).toFixed(2) + 'M'
+          }
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          rtl: true,
+          callbacks: {
+            label: ctx => {
+              if (ctx.dataset.label === 'מחיר דירה') return 'מחיר מוערך: ' + ILS(ctx.raw);
+              return ctx.dataset.label + ': ' + ILS(ctx.raw);
+            }
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { font: { size: 10 }, maxRotation: 0 }, grid: { color: 'rgba(0,0,0,0.05)' } },
+        y: {
+          ticks: { font: { size: 10 }, callback: v => '₪' + (v/1000000).toFixed(1) + 'M' },
+          grid: { color: 'rgba(0,0,0,0.05)' },
+          title: { display: true, text: 'שווי משפחתי', font: { size: 10 }, color: '#5a5a5a' }
+        },
+        y2: {
+          position: 'left',
+          ticks: { font: { size: 10 }, callback: v => '₪' + (v/1000000).toFixed(1) + 'M', color: '#d97706' },
+          grid: { display: false },
+          title: { display: true, text: 'מחיר דירה', font: { size: 10 }, color: '#d97706' }
+        }
+      }
+    }
+  });
+
+  // Draw gift value reference line
+  const origDraw = chart.draw.bind(chart);
+  chart.draw = function() {
+    origDraw();
+    const ctx2 = this.ctx;
+    const y2Scale = this.scales.y2;
+    const xScale  = this.scales.x;
+    const yPx = y2Scale.getPixelForValue(giftVal);
+    if (yPx >= y2Scale.top && yPx <= y2Scale.bottom) {
+      ctx2.save();
+      ctx2.setLineDash([5, 4]);
+      ctx2.strokeStyle = '#b45309';
+      ctx2.lineWidth = 1.2;
+      ctx2.beginPath();
+      ctx2.moveTo(xScale.left, yPx);
+      ctx2.lineTo(xScale.right, yPx);
+      ctx2.stroke();
+      ctx2.restore();
+      ctx2.save();
+      ctx2.font = '10px Arial';
+      ctx2.fillStyle = '#b45309';
+      ctx2.textAlign = 'right';
+      ctx2.fillText('שווי שומה ' + ILS(giftVal), xScale.right - 4, yPx - 4);
+      ctx2.restore();
+    }
+    // break-even vertical
+    if (breakEven && breakEven <= horizon) {
+      const xPx = xScale.getPixelForValue(breakEven);
+      ctx2.save();
+      ctx2.setLineDash([4,4]);
+      ctx2.strokeStyle = '#D85A30';
+      ctx2.lineWidth = 1.5;
+      ctx2.beginPath();
+      ctx2.moveTo(xPx, this.scales.y.top);
+      ctx2.lineTo(xPx, this.scales.y.bottom);
+      ctx2.stroke();
+      ctx2.fillStyle = '#D85A30';
+      ctx2.font = 'bold 10px Arial';
+      ctx2.textAlign = 'center';
+      ctx2.fillText('שנת איזון ' + breakEven, xPx, this.scales.y.top + 12);
+      ctx2.restore();
+    }
+  };
+  chart.draw();
+
+  // Insight
+  const lines = [];
+  lines.push('פער הפתיחה בין שתי החלופות הוא ' + ILS(Math.abs(gap)) + ' בלבד — ההפרש בין עלויות מכירה (' + ILS(totalCosts) + ') לבין מס המתנה (' + ILS(giftTax) + '). שתי החלופות נהנות מאותו פטור ממס רכישה על כ"ס.');
+  if (taxStartYear) {
+    lines.push('מס שבח יתחיל לחול רק משנה ' + taxStartYear + ', כאשר המחיר יעלה מעל שווי השומה של ' + ILS(giftVal) + ' (בהנחת ' + appr + '% עלייה שנתית). עד אז — מכירה בפטור מלא.');
+  } else {
+    lines.push('לפי ההנחות הנוכחיות, מחיר הדירה לא יעלה מעל שווי השומה (' + ILS(giftVal) + ') לאורך כל אופק הניתוח — כלומר מכירה תהיה פטורה ממס שבח.');
+  }
+  if (!breakEven) {
+    lines.push('עם ' + appr + '% עלייה שנתית ו-' + ret + '% תשואה חלופית, חלופה 1 עדיפה כלכלית לאורך כל האופק. העלו את שיעור עליית הערך כדי לשנות את התמונה.');
+  } else if (breakEven <= 5) {
+    lines.push('חלופה 2 מגיעה לאיזון תוך ' + breakEven + ' שנים — תוצאה אטרקטיבית. אם מתכוונים להחזיק מעל ' + breakEven + ' שנים, המתנה להורים היא הצעד הנכון.');
+  } else {
+    lines.push('חלופה 2 מגיעה לנקודת איזון בשנה ' + breakEven + '. שחקו בסליידר עליית הערך (5%-7% עם פתיחת הרכבת) לבדיקת תרחישים.');
+  }
+  get('insight').innerHTML = lines.map(l => '<p>' + l + '</p>').join('');
+}
+
+['s-sale','s-rent','s-broker','s-appr','s-return','s-renttax','s-horizon','s-giftval'].forEach(id => {
+  get(id).addEventListener('input', calc);
+});
+calc();
+</script>
+</body>
+</html>
